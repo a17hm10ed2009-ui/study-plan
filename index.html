@@ -116,6 +116,22 @@
   }
   .icon-btn:hover{border-color:var(--line)}
   .icon-btn.danger{color:var(--danger)}
+  .or{
+    display:flex;align-items:center;gap:10px;margin:14px 0 0;
+    color:var(--muted);font-size:12.5px;font-weight:700;
+  }
+  .or::before,.or::after{content:"";height:1px;background:var(--line);flex:1}
+  .btn-preset{
+    width:100%;min-height:52px;margin-top:10px;padding:11px 14px;
+    display:flex;align-items:center;justify-content:center;gap:9px;
+    background:var(--accent-soft);color:var(--accent);
+    border:1.5px dashed var(--accent);border-radius:14px;
+    font-size:15px;font-weight:800;line-height:1.35;text-align:center;
+    transition:transform .06s ease,opacity .15s ease;
+  }
+  .btn-preset:active{transform:scale(.99)}
+  .btn-preset .ico{font-size:18px;line-height:1;flex:0 0 auto}
+  .btn-preset[disabled]{opacity:.55}
 
   .hint{margin:8px 0 0;font-size:13px;color:var(--muted)}
   .err{margin:10px 0 0;font-size:13.5px;color:var(--danger);font-weight:600}
@@ -246,6 +262,12 @@
         <button type="submit" class="btn-primary" id="submit-btn">ضيف المادة</button>
         <p class="err" id="form-err" hidden></p>
       </form>
+      <div class="or"><span>أو</span></div>
+      <button type="button" class="btn-preset" id="preset-btn">
+        <span class="ico" aria-hidden="true">🎓</span>
+        <span>مواد البكالوريا — مسار الهندسة</span>
+      </button>
+      <p class="hint" id="preset-note" hidden aria-live="polite"></p>
       <ul class="subjects" id="subject-list"></ul>
       <div class="empty" id="empty-state" hidden>لسه مفيش مواد. ضيف أول مادة فوق وهتلاقي الخطة بتتبني لوحدها.</div>
     </section>
@@ -670,6 +692,46 @@
     render();
 
     function fail(msg) { errEl.textContent = msg; errEl.hidden = false; }
+  });
+
+  /* ---------- مواد البكالوريا: إضافة بضغطة ---------- */
+  var PRESET_SUBJECTS = ['اللغة العربية', 'اللغة الإنجليزية', 'التاريخ', 'البرمجة والذكاء الاصطناعي'];
+  var PRESET_EXAM = '2027-01-14';
+  var PRESET_WEIGHT = 1.5;
+
+  function normName(v) {
+    return String(v)
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  var presetBtn = document.getElementById('preset-btn');
+  var presetNote = document.getElementById('preset-note');
+
+  presetBtn.addEventListener('click', function () {
+    var have = {};
+    state.subjects.forEach(function (s) { have[normName(s.name)] = true; });
+    var added = 0, kept = 0;
+    PRESET_SUBJECTS.forEach(function (name) {
+      if (have[normName(name)]) { kept++; return; }
+      state.subjects.push({ id: uid(), name: name, exam: PRESET_EXAM, weight: PRESET_WEIGHT });
+      have[normName(name)] = true;
+      added++;
+    });
+    if (added) { save(); render(); }
+    presetNote.hidden = false;
+    if (added && !kept) {
+      presetNote.textContent = 'ضفتلك ' + added + ' مواد بامتحان 14 يناير 2027. عدّل تاريخ أي مادة من علامة ✎ لما جدول مدرستك يبان.';
+    } else if (added) {
+      presetNote.textContent = 'ضفت ' + added + ' مواد، و' + kept + (kept === 1 ? ' كان موجود قبل كده فسبته زي ما هو.' : ' كانوا موجودين قبل كده فسيبتهم زي ما هما.');
+    } else {
+      presetNote.textContent = 'المواد الأربعة موجودة عندك بالفعل — مكتبتش حاجة فوقهم.';
+    }
   });
 
   document.getElementById('subject-list').addEventListener('click', function (ev) {
